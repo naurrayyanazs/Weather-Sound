@@ -9,9 +9,5 @@ venv/
 data/audio/
 data/meta/esc50.csv
 
-# Generated model artifacts
-models/*.keras
-models/*.npz
-models/*.json
 
 .DS_Store
