@@ -1,0 +1,7 @@
+streamlit>=1.36,<2.0
+tensorflow>=2.16,<2.19
+librosa>=0.10.2,<0.12
+numpy>=1.26,<2.0
+pandas>=2.0,<3.0
+matplotlib>=3.7,<4.0
+soundfile>=0.12
