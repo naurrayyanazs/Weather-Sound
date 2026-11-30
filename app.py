@@ -14,7 +14,8 @@ import tensorflow as tf
 # ---------------------------------------------------------
 APP_DIR = Path(__file__).resolve().parent
 MODEL_PATH = APP_DIR / "models" / "weather_cnn.keras"
-STATS_PATH = APP_DIR / "models" / "normalization.npz"
+MEAN_PATH = APP_DIR / "models" / "weather_mean.npy"
+STD_PATH = APP_DIR / "models" / "weather_std.npy"
 CLASSES_PATH = APP_DIR / "models" / "classes.json"
 
 SAMPLE_RATE = 22050
@@ -34,29 +35,48 @@ st.set_page_config(
 # ---------------------------------------------------------
 # Load trained artifacts
 # ---------------------------------------------------------
+
 @st.cache_resource
 def load_artifacts():
-    required_files = [MODEL_PATH, STATS_PATH, CLASSES_PATH]
-    missing = [str(path.relative_to(APP_DIR)) for path in required_files if not path.exists()]
+    required_files = [
+        MODEL_PATH,
+        MEAN_PATH,
+        STD_PATH,
+        CLASSES_PATH
+    ]
+
+    missing = [
+        str(path.relative_to(APP_DIR))
+        for path in required_files
+        if not path.exists()
+    ]
 
     if missing:
         raise FileNotFoundError(
-            "File model belum lengkap: "
-            + ", ".join(missing)
-            + ". Jalankan train_model.py terlebih dahulu."
+            "File model belum lengkap: " + ", ".join(missing)
         )
 
+    # Load CNN model
     model = tf.keras.models.load_model(MODEL_PATH)
 
-    stats = np.load(STATS_PATH)
-    mean = float(stats["mean"])
-    std = float(stats["std"])
+    # Load normalization parameters
+    mean = np.load(MEAN_PATH).astype(np.float32)
+    std = np.load(STD_PATH).astype(np.float32)
 
+    # Load class labels
     with open(CLASSES_PATH, "r", encoding="utf-8") as file:
-        classes = json.load(file)["classes"]
+        class_data = json.load(file)
+
+    # Support JSON berbentuk list maupun dictionary
+    if isinstance(class_data, dict):
+        classes = class_data["classes"]
+    else:
+        classes = class_data
+
+    if not isinstance(classes, list) or len(classes) != model.output_shape[-1]:
+        raise ValueError("Jumlah kelas tidak sesuai dengan output model.")
 
     return model, mean, std, classes
-
 
 # ---------------------------------------------------------
 # Audio preprocessing - must match training pipeline
