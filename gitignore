@@ -5,9 +5,7 @@ venv/
 .env
 .streamlit/secrets.toml
 
-# Dataset files are large; download separately
+# Dataset audio is large; download separately
 data/audio/
-data/meta/esc50.csv
-
 
 .DS_Store
