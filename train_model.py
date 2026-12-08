@@ -147,19 +147,32 @@ def main():
         verbose=1
     )
 
+    
     model.save(MODEL_DIR / "weather_cnn.keras")
 
-np.save(MODEL_DIR / "weather_mean.npy", np.array(mean, dtype=np.float32))
-np.save(MODEL_DIR / "weather_std.npy", np.array(std, dtype=np.float32))
+    # Save normalization parameters
+    np.save(
+        MODEL_DIR / "weather_mean.npy",
+        np.array(mean, dtype=np.float32)
+    )
+    np.save(
+        MODEL_DIR / "weather_std.npy",
+        np.array(std, dtype=np.float32)
+    )
 
+    # Save class labels
     with open(MODEL_DIR / "classes.json", "w", encoding="utf-8") as file:
         json.dump({"classes": CLASSES}, file, indent=2)
 
     print("\nArtifacts berhasil disimpan di folder models/")
-print("- models/weather_cnn.keras")
-print("- models/weather_mean.npy")
-print("- models/weather_std.npy")
-print("- models/classes.json")
+    print("- models/weather_cnn.keras")
+    print("- models/weather_mean.npy")
+    print("- models/weather_std.npy")
+    print("- models/classes.json")
+
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":
