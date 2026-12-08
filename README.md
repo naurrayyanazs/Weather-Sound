@@ -1,9 +1,8 @@
 # Weather Sound Recognition
 
-Aplikasi klasifikasi audio lingkungan menjadi tiga kelas: `rain`, `thunderstorm`,
-dan `wind`, menggunakan CNN 2D berbasis Mel Spectrogram dan Streamlit.
+Aplikasi klasifikasi audio lingkungan menjadi tiga kelas: `rain`, `thunderstorm`, dan `wind`, menggunakan CNN 2D berbasis Mel Spectrogram dan Streamlit.
 
-## 1. Struktur repository
+## 1. Struktur Repository
 
 ```text
 weather-sound-recognition/
@@ -19,73 +18,89 @@ weather-sound-recognition/
 │       └── esc50.csv
 └── models/
     ├── weather_cnn.keras
-    ├── normalization.npz
+    ├── weather_mean.npy
+    ├── weather_std.npy
     └── classes.json
 ```
 
-## 2. Dataset yang dibutuhkan
+## 2. Dataset yang Dibutuhkan
 
-Unduh ESC-50 original dari:
+Unduh dataset ESC-50 original dari:
+
 https://github.com/karoldvl/ESC-50
 
-Salin folder `audio/` dan `meta/` dari dataset ke folder `data/` seperti struktur di atas.
-Untuk aplikasi dan training model ini, file yang dibutuhkan adalah:
+Salin folder `audio/` dan file `esc50.csv` dari dataset ke dalam folder `data/` sesuai struktur repository.
 
-- `data/audio/`: file audio WAV asli dari ESC-50.
-- `data/meta/esc50.csv`: metadata label, nama file, dan fold.
+File yang dibutuhkan:
+- `data/audio/`: file audio WAV original dari ESC-50.
+- `data/meta/esc50.csv`: metadata yang berisi nama file, label, dan fold.
 
-Script hanya memilih tiga kategori:
+Script hanya menggunakan tiga kategori:
 - `rain`
 - `thunderstorm`
 - `wind`
 
-Setiap kelas di ESC-50 original diharapkan memiliki 40 file.
+Setiap kelas pada dataset ESC-50 original memiliki 40 sampel, sehingga total terdapat 120 sampel untuk ketiga kelas.
 
-## 3. Membuat model dan artefak
+## 3. Membuat Model dan Artefak
 
-Buat virtual environment (opsional tetapi disarankan), lalu install dependensi:
+Buat virtual environment (opsional tetapi disarankan), kemudian instal dependensi:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Jalankan training model deployment:
+Jalankan training model:
 
 ```bash
 python train_model.py
 ```
 
-Script akan membuat tiga file yang diperlukan oleh aplikasi:
+Script akan menghasilkan empat artefak yang diperlukan aplikasi:
 
 - `models/weather_cnn.keras`: model CNN terlatih.
-- `models/normalization.npz`: nilai mean dan standard deviation untuk normalisasi Mel Spectrogram.
+- `models/weather_mean.npy`: nilai mean untuk normalisasi Mel Spectrogram.
+- `models/weather_std.npy`: nilai standard deviation untuk normalisasi Mel Spectrogram.
 - `models/classes.json`: urutan label kelas output model.
 
-Penting: `train_model.py` melatih model deployment menggunakan seluruh 120 sampel terpilih (jika masing-masing kelas berisi 40 audio). Evaluasi performa yang dilaporkan tetap harus berasal dari prosedur evaluasi terpisah, misalnya predefined 5-fold ESC-50. Jangan melaporkan akurasi training model deployment sebagai akurasi testing.
+**Catatan:** Model deployment dilatih menggunakan seluruh 120 sampel terpilih, dengan asumsi setiap kelas memiliki 40 sampel. Evaluasi performa model harus dilakukan secara terpisah menggunakan prosedur evaluasi yang sesuai, misalnya predefined 5-fold cross-validation pada ESC-50. Akurasi training model deployment tidak boleh dilaporkan sebagai akurasi testing.
 
 ## 4. Menjalankan Streamlit
+
+Jalankan aplikasi menggunakan perintah:
 
 ```bash
 streamlit run app.py
 ```
 
-Buka URL lokal yang ditampilkan Streamlit (biasanya http://localhost:8501).
+Buka URL lokal yang ditampilkan Streamlit, biasanya:
 
-Pengguna dapat mengunggah file WAV, MP3, FLAC, OGG, atau M4A. Dukungan format selain WAV bergantung pada decoder audio yang tersedia di lingkungan. WAV direkomendasikan.
+```text
+http://localhost:8501
+```
 
-## 5. Cara kerja aplikasi
+Aplikasi mendukung unggahan file WAV, MP3, FLAC, OGG, dan M4A. Dukungan format selain WAV bergantung pada decoder audio yang tersedia di lingkungan aplikasi. Format WAV direkomendasikan.
 
-1. Audio diubah menjadi mono dengan sampling rate 22.050 Hz.
-2. Audio dibagi menjadi segmen 5 detik. Segmen terakhir yang kurang dari 5 detik diberi zero-padding.
-3. Setiap segmen diubah menjadi Mel Spectrogram dengan parameter yang sama seperti saat training.
-4. Mel Spectrogram dinormalisasi menggunakan `normalization.npz`.
-5. CNN menghasilkan probabilitas untuk ketiga kelas.
-6. Aplikasi menampilkan prediksi tiap segmen dan prediksi dominan berdasarkan rata-rata probabilitas seluruh segmen.
+## 5. Cara Kerja Aplikasi
+
+1. Audio yang diunggah dikonversi menjadi mono dengan sampling rate 22.050 Hz.
+2. Audio dibagi menjadi segmen berdurasi 5 detik.
+3. Segmen terakhir yang memiliki durasi kurang dari 5 detik diproses sesuai aturan segmentasi aplikasi. Sisa audio yang terlalu pendek (kurang dari 1 detik) dapat diabaikan apabila sudah terdapat segmen sebelumnya.
+4. Setiap segmen dikonversi menjadi Mel Spectrogram menggunakan parameter yang sama dengan proses training, yaitu `N_FFT = 2048`, `HOP_LENGTH = 512`, dan `N_MELS = 64`.
+5. Mel Spectrogram dinormalisasi menggunakan nilai mean dan standard deviation yang disimpan dalam `weather_mean.npy` dan `weather_std.npy`.
+6. CNN menghasilkan probabilitas prediksi untuk ketiga kelas.
+7. Aplikasi menampilkan hasil klasifikasi setiap segmen serta prediksi dominan berdasarkan rata-rata probabilitas seluruh segmen.
 
 ## 6. Keterbatasan
 
-Model hanya mengenali tiga kelas yang dilatih. Audio selain rain, thunderstorm, atau wind tetap dapat dipaksa masuk ke salah satu kelas tersebut. Confidence score bukan jaminan kebenaran dan bukan deteksi out-of-distribution. Uji aplikasi dengan rekaman eksternal yang beragam sebelum menarik kesimpulan.
+Model hanya mengenali tiga kelas yang digunakan selama training, yaitu `rain`, `thunderstorm`, dan `wind`. Audio yang berasal dari kelas lain tetap berpotensi diklasifikasikan ke salah satu dari ketiga kelas tersebut.
 
-## 7. Catatan lisensi dan data
+Confidence score menunjukkan tingkat keyakinan relatif model terhadap kelas prediksi, bukan jaminan bahwa prediksi benar. Model juga belum dirancang untuk mendeteksi audio di luar distribusi data training (out-of-distribution).
 
-Periksa ketentuan lisensi ESC-50 sebelum mendistribusikan dataset atau menggunakan proyek untuk tujuan komersial. Jangan mengunggah seluruh dataset audio ke repository publik jika tidak diperlukan; lebih baik sertakan petunjuk download dan simpan data secara lokal.
+Oleh karena itu, aplikasi perlu diuji menggunakan rekaman audio eksternal dengan kondisi yang beragam sebelum hasilnya digunakan untuk menarik kesimpulan.
+
+## 7. Catatan Lisensi dan Data
+
+Periksa ketentuan lisensi ESC-50 sebelum mendistribusikan dataset atau menggunakan proyek untuk tujuan komersial.
+
+Hindari mengunggah seluruh dataset audio ke repository publik jika tidak diperlukan. Sebaiknya sertakan petunjuk pengunduhan dataset dan simpan file audio secara lokal.
